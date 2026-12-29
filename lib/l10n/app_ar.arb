@@ -1629,6 +1629,15 @@
       }
     }
   },
+  "ng_fill_in_the_form": "املأ النموذج",
+  "ng_fill_in_the_form_for": "املأ النموذج لـ {site}",
+  "@ng_fill_in_the_form_for": {
+    "placeholders": {
+      "site": {
+        "type": "Object"
+      }
+    }
+  },
   "ng_couldn_t_load_this_chat": "تعذّر تحميل هذه المحادثة: {error}",
   "@ng_couldn_t_load_this_chat": {
     "placeholders": {

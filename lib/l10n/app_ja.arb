@@ -1377,6 +1377,15 @@
   "ng_enter_the_sign_in_code_for": "{site} のサインインコードを入力してください。",
   "ng_save_a_login": "ログイン情報を保存しますか？",
   "ng_save_your_login": "{site} のログイン情報を保存しますか？",
+  "ng_fill_in_the_form": "フォームに入力する",
+  "ng_fill_in_the_form_for": "{site} のフォームに入力する",
+  "@ng_fill_in_the_form_for": {
+    "placeholders": {
+      "site": {
+        "type": "Object"
+      }
+    }
+  },
   "ng_couldn_t_load_this_chat": "このチャットを読み込めませんでした: {error}",
   "ng_live_updates_are_unavailable": "リアルタイム更新を利用できません: {error}",
   "ng_preparing": "{name} を準備中…",

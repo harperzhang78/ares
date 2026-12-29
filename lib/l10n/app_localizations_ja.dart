@@ -4657,11 +4657,11 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get ng_fill_in_the_form => 'Fill in the form';
+  String get ng_fill_in_the_form => 'フォームに入力する';
 
   @override
   String ng_fill_in_the_form_for(Object site) {
-    return 'Fill in the form for $site';
+    return '$site のフォームに入力する';
   }
 
   @override

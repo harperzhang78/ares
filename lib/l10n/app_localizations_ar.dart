@@ -4764,11 +4764,11 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get ng_fill_in_the_form => 'Fill in the form';
+  String get ng_fill_in_the_form => 'املأ النموذج';
 
   @override
   String ng_fill_in_the_form_for(Object site) {
-    return 'Fill in the form for $site';
+    return 'املأ النموذج لـ $site';
   }
 
   @override

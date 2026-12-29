@@ -1377,6 +1377,15 @@
   "ng_enter_the_sign_in_code_for": "输入 {site} 的登录验证码。",
   "ng_save_a_login": "保存登录信息？",
   "ng_save_your_login": "保存你的 {site} 登录信息？",
+  "ng_fill_in_the_form": "填写表单",
+  "ng_fill_in_the_form_for": "填写 {site} 的表单",
+  "@ng_fill_in_the_form_for": {
+    "placeholders": {
+      "site": {
+        "type": "Object"
+      }
+    }
+  },
   "ng_couldn_t_load_this_chat": "无法加载此聊天：{error}",
   "ng_live_updates_are_unavailable": "实时更新不可用：{error}",
   "ng_preparing": "正在准备 {name}…",

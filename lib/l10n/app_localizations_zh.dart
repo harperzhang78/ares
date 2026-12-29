@@ -4560,11 +4560,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get ng_fill_in_the_form => 'Fill in the form';
+  String get ng_fill_in_the_form => '填写表单';
 
   @override
   String ng_fill_in_the_form_for(Object site) {
-    return 'Fill in the form for $site';
+    return '填写 $site 的表单';
   }
 
   @override
@@ -26855,6 +26855,14 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   }
 
   @override
+  String get ng_fill_in_the_form => '填写表单';
+
+  @override
+  String ng_fill_in_the_form_for(Object site) {
+    return '填写 $site 的表单';
+  }
+
+  @override
   String ng_couldn_t_load_this_chat(Object error) {
     return '无法加载此聊天：$error';
   }
@@ -49140,6 +49148,14 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String ng_save_your_login(Object site) {
     return '儲存你的 $site 登入資訊？';
+  }
+
+  @override
+  String get ng_fill_in_the_form => '填寫表格';
+
+  @override
+  String ng_fill_in_the_form_for(Object site) {
+    return '填寫 $site 的表格';
   }
 
   @override

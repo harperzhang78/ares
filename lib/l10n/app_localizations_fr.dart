@@ -4823,11 +4823,11 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get ng_fill_in_the_form => 'Fill in the form';
+  String get ng_fill_in_the_form => 'Remplir le formulaire';
 
   @override
   String ng_fill_in_the_form_for(Object site) {
-    return 'Fill in the form for $site';
+    return 'Remplir le formulaire pour $site';
   }
 
   @override

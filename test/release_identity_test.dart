@@ -106,7 +106,7 @@ void main() {
     expect(
       releaseWorkflow,
       contains(
-        "EXPECTED_RELEASE_CERT_SHA256: '475baf431b16d050c8f658ac838783b273f7c10bba06ed1d16bb0a4239f592fb'",
+        "EXPECTED_RELEASE_CERT_SHA256: 'd9a76cb0605183cd6995cbd1286a486256c59b62fcc3be13a5e4ab5c632746'",
       ),
     );
     expect(

@@ -4808,11 +4808,11 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get ng_fill_in_the_form => 'Fill in the form';
+  String get ng_fill_in_the_form => 'Preencher o formulário';
 
   @override
   String ng_fill_in_the_form_for(Object site) {
-    return 'Fill in the form for $site';
+    return 'Preencher o formulário para $site';
   }
 
   @override
@@ -28606,6 +28606,14 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String ng_save_your_login(Object site) {
     return 'Salvar seu login de $site?';
+  }
+
+  @override
+  String get ng_fill_in_the_form => 'Preencher o formulário';
+
+  @override
+  String ng_fill_in_the_form_for(Object site) {
+    return 'Preencher o formulário de $site';
   }
 
   @override
