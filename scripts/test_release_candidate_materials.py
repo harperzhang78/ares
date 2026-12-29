@@ -266,7 +266,7 @@ class ReleaseCandidateMaterialsTest(unittest.TestCase):
         release = (ROOT / ".github/workflows/release.yml").read_text()
         self.assertIn(
             "EXPECTED_RELEASE_CERT_SHA256: '"
-            "d9a76cb0605183cd6995cbdd1286a4856c59b62fcc3be13a5e4ab5c632746'",
+            "d9a76cb0605183cd69959cbdd1286a486256c59b62fcc3be13a5e4ab5c632746'",
             release,
         )
 
