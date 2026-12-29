@@ -115,7 +115,7 @@ android {
        targetSdk = 36
        versionCode = if (parkedPlay) automotiveCodeOffset + flutter.versionCode else flutter.versionCode
        versionName = flutter.versionName
-       manifestPlaceholders["appLabel"] = if (localRuntime && !githubUpgrade) "Ares Local Test" else "LeafSpark Ares"
+       manifestPlaceholders["appLabel"] = if (localRuntime && !githubUpgrade) "Ares Local Test" else "MyAres"
        buildConfigField("boolean", "PLAY_BUILD", playBuild.toString())
        buildConfigField("boolean", "PARKED_AUTOMOTIVE", parked.toString())
        buildConfigField("boolean", "LOCAL_RUNTIME_ENABLED", localRuntime.toString())

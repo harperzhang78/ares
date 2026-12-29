@@ -16367,6 +16367,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ng_phone_use_title => '手机操控';
 
   @override
+  String get ng_restart_gateway_title => '重启 Hermes 网关';
+
+  @override
+  String get ng_restart_gateway_subtitle =>
+      '重启此主机上的 Hermes 网关。正在进行的轮次会被中断，之后请重新连接。';
+
+  @override
+  String get ng_restart_gateway_confirm => '现在重启 Hermes 网关？此网关上正在进行的轮次会被中断。';
+
+  @override
   String get ng_phone_use_settings_subtitle => '允许 Hermes（本机或远程服务器）操作此手机';
 
   @override
@@ -38660,6 +38670,16 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get ng_phone_use_title => '手机操控';
+
+  @override
+  String get ng_restart_gateway_title => '重启 Hermes 网关';
+
+  @override
+  String get ng_restart_gateway_subtitle =>
+      '重启此主机上的 Hermes 网关。正在进行的轮次会被中断，之后请重新连接。';
+
+  @override
+  String get ng_restart_gateway_confirm => '现在重启 Hermes 网关？此网关上正在进行的轮次会被中断。';
 
   @override
   String get ng_phone_use_settings_subtitle => '允许 Hermes（本机或远程服务器）操作此手机';
@@ -60965,6 +60985,16 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get ng_phone_use_title => '手機操控';
+
+  @override
+  String get ng_restart_gateway_title => '重新啟動 Hermes 閘道';
+
+  @override
+  String get ng_restart_gateway_subtitle =>
+      '重新啟動此主機上的 Hermes 閘道。進行中的回合將被中斷，之後請重新連線。';
+
+  @override
+  String get ng_restart_gateway_confirm => '現在重新啟動 Hermes 閘道？此閘道上進行中的回合將被中斷。';
 
   @override
   String get ng_phone_use_settings_subtitle => '允許 Hermes（本機或遠端伺服器）操作此手機';

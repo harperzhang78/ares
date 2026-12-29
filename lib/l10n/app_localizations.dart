@@ -28113,6 +28113,24 @@ abstract class AppLocalizations {
   /// **'Phone use'**
   String get ng_phone_use_title;
 
+  /// No description provided for @ng_restart_gateway_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart Hermes gateway'**
+  String get ng_restart_gateway_title;
+
+  /// No description provided for @ng_restart_gateway_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart the Hermes gateway on this host. Live turns are interrupted; reconnect afterwards.'**
+  String get ng_restart_gateway_subtitle;
+
+  /// No description provided for @ng_restart_gateway_confirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart the Hermes gateway now? Live turns on this gateway will be interrupted.'**
+  String get ng_restart_gateway_confirm;
+
   /// No description provided for @ng_phone_use_settings_subtitle.
   ///
   /// In en, this message translates to:

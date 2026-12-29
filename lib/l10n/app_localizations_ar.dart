@@ -17178,6 +17178,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get ng_phone_use_title => 'استخدام الهاتف';
 
   @override
+  String get ng_restart_gateway_title => 'إعادة تشغيل بوابة Hermes';
+
+  @override
+  String get ng_restart_gateway_subtitle =>
+      'أعد تشغيل بوابة Hermes على هذا المضيف. تُقاطع الحولات المباشرة؛ أعد الاتصال بعد ذلك.';
+
+  @override
+  String get ng_restart_gateway_confirm =>
+      'إعادة تشغيل بوابة Hermes الآن؟ ستُقاطع الحولات المباشرة على هذه البوابة.';
+
+  @override
   String get ng_phone_use_settings_subtitle =>
       'السماح لـ Hermes (على هذا الهاتف أو على خادم بعيد) باستخدام هذا الهاتف';
 

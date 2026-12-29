@@ -17431,6 +17431,17 @@ class AppLocalizationsDe extends AppLocalizations {
   String get ng_phone_use_title => 'Telefonnutzung';
 
   @override
+  String get ng_restart_gateway_title => 'Hermes-Gateway neu starten';
+
+  @override
+  String get ng_restart_gateway_subtitle =>
+      'Startet den Hermes-Gateway auf diesem Host neu. Laufende Vorgänge werden unterbrochen; danach erneut verbinden.';
+
+  @override
+  String get ng_restart_gateway_confirm =>
+      'Hermes-Gateway jetzt neu starten? Laufende Vorgänge auf diesem Gateway werden unterbrochen.';
+
+  @override
   String get ng_phone_use_settings_subtitle =>
       'Hermes (auf diesem Telefon oder einem Remote-Server) dieses Telefon nutzen lassen';
 

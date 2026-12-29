@@ -17446,6 +17446,17 @@ class AppLocalizationsPt extends AppLocalizations {
   String get ng_phone_use_title => 'Utilização do telemóvel';
 
   @override
+  String get ng_restart_gateway_title => 'Reiniciar o gateway Hermes';
+
+  @override
+  String get ng_restart_gateway_subtitle =>
+      'Reinicia o gateway Hermes neste host. As conversas em curso serão interrompidas; volte a ligar depois.';
+
+  @override
+  String get ng_restart_gateway_confirm =>
+      'Reiniciar o gateway Hermes agora? As conversas em curso neste gateway serão interrompidas.';
+
+  @override
   String get ng_phone_use_settings_subtitle =>
       'Permitir que o Hermes (neste telemóvel ou num servidor remoto) utilize este telemóvel';
 
@@ -41217,6 +41228,17 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get ng_phone_use_title => 'Uso do celular';
+
+  @override
+  String get ng_restart_gateway_title => 'Reiniciar o gateway Hermes';
+
+  @override
+  String get ng_restart_gateway_subtitle =>
+      'Reinicia o gateway Hermes neste host. As conversas ao vivo serão interrompidas; reconecte em seguida.';
+
+  @override
+  String get ng_restart_gateway_confirm =>
+      'Reiniciar o gateway Hermes agora? As conversas ao vivo neste gateway serão interrompidas.';
 
   @override
   String get ng_phone_use_settings_subtitle =>

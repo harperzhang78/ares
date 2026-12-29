@@ -36,6 +36,7 @@ import '../nextgen_preferences.dart';
 import '../theme/nextgen_theme.dart';
 import '../../core/services/local_runtime_platform.dart';
 import '../../core/services/phone_use_platform.dart';
+import '../../core/services/remote_workspace.dart';
 import '../data/local_background_controller.dart';
 import 'cloud_providers_page.dart';
 import 'host_browser_page.dart';
@@ -998,6 +999,62 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
                       ),
                     ),
                   ),
+                ),
+              ),
+            ),
+            SettingsItem(
+              id: 'ng.restart_gateway',
+              category: SettingsCategory.connections,
+              title: (l) => l.ng_restart_gateway_title,
+              summary: (l) => l.ng_restart_gateway_subtitle,
+              builder: (_) => NgCard(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 4,
+                ),
+                child: NgRow(
+                  key: const ValueKey('ng-settings-restart-gateway'),
+                  icon: Icons.restart_alt,
+                  title: ngL.ng_restart_gateway_title,
+                  subtitle: ngL.ng_restart_gateway_subtitle,
+                  onTap: () async {
+                    final l = context.sharedL10n;
+                    final ok = await ngConfirm(
+                      context,
+                      title: l.ng_restart_gateway_title,
+                      body: l.ng_restart_gateway_confirm,
+                      confirm: l.ng_restart_gateway_title,
+                    );
+                    if (!ok || !context.mounted) return;
+                    final workspace = NgScope.of(context).gateway.workspace;
+                    final pane = workspace.pane();
+                    try {
+                      final target = await pane.bind(workspace.route());
+                      await target.restartHost();
+                      final status = await target.actionStatus(
+                        'gateway-restart',
+                      );
+                      if (!context.mounted) return;
+                      final message = status.running
+                          ? l.rel_ops_host_restart_running
+                          : status.exitCode == 0
+                          ? l.rel_ops_host_restart_finished
+                          : l.rel_ops_host_restart_failed;
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(SnackBar(content: Text(message)));
+                    } catch (_) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(l.rel_ops_host_restart_failed),
+                          ),
+                        );
+                      }
+                    } finally {
+                      pane.close();
+                    }
+                  },
                 ),
               ),
             ),

@@ -17392,6 +17392,17 @@ class AppLocalizationsPl extends AppLocalizations {
   String get ng_phone_use_title => 'Użycie telefonu';
 
   @override
+  String get ng_restart_gateway_title => 'Uruchom ponownie bramę Hermes';
+
+  @override
+  String get ng_restart_gateway_subtitle =>
+      'Uruchamia ponownie bramę Hermes na tym hoście. Aktywne tury zostaną przerwane; połącz się ponownie później.';
+
+  @override
+  String get ng_restart_gateway_confirm =>
+      'Uruchomić ponownie bramę Hermes teraz? Aktywne tury na tej bramie zostaną przerwane.';
+
+  @override
   String get ng_phone_use_settings_subtitle =>
       'Pozwól Hermesowi (na tym telefonie lub na zdalnym serwerze) używać tego telefonu';
 

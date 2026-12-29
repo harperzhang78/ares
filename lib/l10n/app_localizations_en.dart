@@ -17197,6 +17197,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ng_phone_use_title => 'Phone use';
 
   @override
+  String get ng_restart_gateway_title => 'Restart Hermes gateway';
+
+  @override
+  String get ng_restart_gateway_subtitle =>
+      'Restart the Hermes gateway on this host. Live turns are interrupted; reconnect afterwards.';
+
+  @override
+  String get ng_restart_gateway_confirm =>
+      'Restart the Hermes gateway now? Live turns on this gateway will be interrupted.';
+
+  @override
   String get ng_phone_use_settings_subtitle =>
       'Let Hermes (on this phone or a remote server) use this phone';
 

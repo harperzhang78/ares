@@ -17406,6 +17406,17 @@ class AppLocalizationsRu extends AppLocalizations {
   String get ng_phone_use_title => 'Управление телефоном';
 
   @override
+  String get ng_restart_gateway_title => 'Перезапустить шлюз Hermes';
+
+  @override
+  String get ng_restart_gateway_subtitle =>
+      'Перезапускает шлюз Hermes на этом хосте. Активные ходы будут прерваны; подключитесь повторно.';
+
+  @override
+  String get ng_restart_gateway_confirm =>
+      'Перезапустить шлюз Hermes сейчас? Активные ходы на этом шлюзе будут прерваны.';
+
+  @override
   String get ng_phone_use_settings_subtitle =>
       'Разрешить Hermes (на этом телефоне или на удалённом сервере) управлять этим телефоном';
 

@@ -16714,6 +16714,17 @@ class AppLocalizationsJa extends AppLocalizations {
   String get ng_phone_use_title => 'スマートフォン操作';
 
   @override
+  String get ng_restart_gateway_title => 'Hermes ゲートウェイを再起動';
+
+  @override
+  String get ng_restart_gateway_subtitle =>
+      'このホスト上の Hermes ゲートウェイを再起動します。実行中のターンが中断されます。再接続してください。';
+
+  @override
+  String get ng_restart_gateway_confirm =>
+      'Hermes ゲートウェイを今すぐ再起動しますか？このゲートウェイの実行中のターンが中断されます。';
+
+  @override
   String get ng_phone_use_settings_subtitle =>
       'Hermes（端末内またはリモートサーバー）がこの端末を操作できるようにします';
 

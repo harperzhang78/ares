@@ -16726,6 +16726,17 @@ class AppLocalizationsKo extends AppLocalizations {
   String get ng_phone_use_title => '휴대폰 사용';
 
   @override
+  String get ng_restart_gateway_title => 'Hermes 게이트웨이 다시 시작';
+
+  @override
+  String get ng_restart_gateway_subtitle =>
+      '이 호스트에서 Hermes 게이트웨이를 다시 시작합니다. 진행 중인 턴이 중단되므로 그 후 다시 연결하세요.';
+
+  @override
+  String get ng_restart_gateway_confirm =>
+      'Hermes 게이트웨이를 지금 다시 시작하시겠습니까? 이 게이트웨이의 진행 중인 턴이 중단됩니다.';
+
+  @override
   String get ng_phone_use_settings_subtitle =>
       'Hermes(이 휴대폰 또는 원격 서버)가 이 휴대폰을 사용하도록 허용';
 

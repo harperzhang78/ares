@@ -17502,6 +17502,17 @@ class AppLocalizationsFr extends AppLocalizations {
   String get ng_phone_use_title => 'Utilisation du téléphone';
 
   @override
+  String get ng_restart_gateway_title => 'Redémarrer la passerelle Hermes';
+
+  @override
+  String get ng_restart_gateway_subtitle =>
+      'Redémarre la passerelle Hermes sur cet hôte. Les tours en cours sont interrompus ; reconnectez-vous ensuite.';
+
+  @override
+  String get ng_restart_gateway_confirm =>
+      'Redémarrer maintenant la passerelle Hermes ? Les tours en cours sur cette passerelle seront interrompus.';
+
+  @override
   String get ng_phone_use_settings_subtitle =>
       'Autoriser Hermes (sur ce téléphone ou un serveur distant) à utiliser ce téléphone';
 
