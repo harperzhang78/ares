@@ -1030,19 +1030,36 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
                     final pane = workspace.pane();
                     try {
                       final target = await pane.bind(workspace.route());
+                      // restartHost() returning is the success signal: once the
+                      // restart is spawned, the gateway drops the socket, so a
+                      // follow-up status read can legitimately throw. Treat
+                      // that as "restart initiated", not as a failure.
                       await target.restartHost();
-                      final status = await target.actionStatus(
-                        'gateway-restart',
-                      );
-                      if (!context.mounted) return;
-                      final message = status.running
-                          ? l.rel_ops_host_restart_running
-                          : status.exitCode == 0
-                          ? l.rel_ops_host_restart_finished
-                          : l.rel_ops_host_restart_failed;
-                      ScaffoldMessenger.of(
-                        context,
-                      ).showSnackBar(SnackBar(content: Text(message)));
+                      var message = l.rel_ops_host_restart_running;
+                      for (var attempt = 0; attempt < 3; attempt++) {
+                        try {
+                          final status = await target.actionStatus(
+                            'gateway-restart',
+                          );
+                          message = status.running
+                              ? l.rel_ops_host_restart_running
+                              : status.exitCode == 0
+                              ? l.rel_ops_host_restart_finished
+                              : l.rel_ops_host_restart_failed;
+                          break;
+                        } catch (_) {
+                          if (attempt < 2) {
+                            await Future<void>.delayed(
+                              const Duration(seconds: 1),
+                            );
+                          }
+                        }
+                      }
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(
+                          context,
+                        ).showSnackBar(SnackBar(content: Text(message)));
+                      }
                     } catch (_) {
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
