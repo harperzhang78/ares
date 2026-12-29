@@ -1035,25 +1035,29 @@ class _NgSettingsPageState extends State<NgSettingsPage> {
                       // follow-up status read can legitimately throw. Treat
                       // that as "restart initiated", not as a failure.
                       await target.restartHost();
+                      // Graceful restart waits for in-flight turns to drain
+                      // (up to ~30 min server-side), so poll patiently for
+                      // the final state instead of reporting "still running"
+                      // after a few seconds. If it is still going, say so.
                       var message = l.rel_ops_host_restart_running;
-                      for (var attempt = 0; attempt < 3; attempt++) {
+                      for (var attempt = 0; attempt < 60; attempt++) {
                         try {
                           final status = await target.actionStatus(
                             'gateway-restart',
                           );
-                          message = status.running
-                              ? l.rel_ops_host_restart_running
-                              : status.exitCode == 0
-                              ? l.rel_ops_host_restart_finished
-                              : l.rel_ops_host_restart_failed;
-                          break;
-                        } catch (_) {
-                          if (attempt < 2) {
-                            await Future<void>.delayed(
-                              const Duration(seconds: 1),
-                            );
+                          if (!status.running) {
+                            message = status.exitCode == 0
+                                ? l.rel_ops_host_restart_finished
+                                : l.rel_ops_host_restart_failed;
+                            break;
                           }
+                        } catch (_) {
+                          // Socket drops while the gateway restarts; keep
+                          // polling on the same target until it recovers.
                         }
+                        await Future<void>.delayed(
+                          const Duration(seconds: 2),
+                        );
                       }
                       if (context.mounted) {
                         ScaffoldMessenger.of(
