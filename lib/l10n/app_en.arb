@@ -1815,6 +1815,15 @@
       }
     }
   },
+  "ng_fill_in_the_form": "Fill in the form",
+  "ng_fill_in_the_form_for": "Fill in the form for {site}",
+  "@ng_fill_in_the_form_for": {
+    "placeholders": {
+      "site": {
+        "type": "Object"
+      }
+    }
+  },
   "ng_couldn_t_load_this_chat": "Couldn't load this chat: {error}",
   "@ng_couldn_t_load_this_chat": {
     "placeholders": {

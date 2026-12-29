@@ -4657,6 +4657,14 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get ng_fill_in_the_form => 'Fill in the form';
+
+  @override
+  String ng_fill_in_the_form_for(Object site) {
+    return 'Fill in the form for $site';
+  }
+
+  @override
   String ng_couldn_t_load_this_chat(Object error) {
     return 'このチャットを読み込めませんでした: $error';
   }

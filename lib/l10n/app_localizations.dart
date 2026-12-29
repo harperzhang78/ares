@@ -8010,6 +8010,18 @@ abstract class AppLocalizations {
   /// **'Save your {site} login?'**
   String ng_save_your_login(Object site);
 
+  /// No description provided for @ng_fill_in_the_form.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in the form'**
+  String get ng_fill_in_the_form;
+
+  /// No description provided for @ng_fill_in_the_form_for.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in the form for {site}'**
+  String ng_fill_in_the_form_for(Object site);
+
   /// No description provided for @ng_couldn_t_load_this_chat.
   ///
   /// In en, this message translates to:

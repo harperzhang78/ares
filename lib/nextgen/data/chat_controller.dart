@@ -627,7 +627,27 @@ class NgUndoOutcome {
   final String? message;
 }
 
-enum NgRequestKind { approval, clarify, secret, saveLogin, setupBeat }
+enum NgRequestKind {
+  approval,
+  clarify,
+  secret,
+  saveLogin,
+  vaultFields,
+  setupBeat,
+}
+
+class NgFieldSpec {
+  final String ref;
+  final String label;
+  final bool masked;
+  final bool required;
+  const NgFieldSpec({
+    required this.ref,
+    required this.label,
+    this.masked = false,
+    this.required = true,
+  });
+}
 
 class NgClarifyQuestion {
   final String? qid;
@@ -651,6 +671,7 @@ class NgInputRequest {
   final String? command;
   final List<String> choices;
   final List<NgClarifyQuestion> questions;
+  final List<NgFieldSpec> fields;
   final bool masked;
 
   /// The onboarding card, for [NgRequestKind.setupBeat].
@@ -664,6 +685,7 @@ class NgInputRequest {
     this.command,
     this.choices = const [],
     this.questions = const [],
+    this.fields = const [],
     this.masked = true,
     this.setupBeat,
   });
@@ -839,6 +861,38 @@ class NgInputRequest {
               ? ngL.ng_save_a_login
               : ngL.ng_save_your_login(site),
           body: s('origin'),
+        );
+      case 'vault.fields':
+        final parsedFields = <NgFieldSpec>[];
+        final rawFields = p['fields'];
+        if (rawFields is List) {
+          for (final f in rawFields) {
+            if (f is! Map) continue;
+            final ref = f['ref'] is String ? (f['ref'] as String).trim() : '';
+            final label = f['label'] is String
+                ? (f['label'] as String).trim()
+                : '';
+            if (ref.isEmpty || label.isEmpty) continue;
+            parsedFields.add(
+              NgFieldSpec(
+                ref: ref,
+                label: label,
+                masked: f['masked'] == true,
+                required: f['required'] != false,
+              ),
+            );
+          }
+        }
+        if (parsedFields.isEmpty) return null;
+        final site = s('site').isNotEmpty ? s('site') : s('origin');
+        return NgInputRequest._(
+          request,
+          kind: NgRequestKind.vaultFields,
+          title: site.isEmpty
+              ? ngL.ng_fill_in_the_form
+              : ngL.ng_fill_in_the_form_for(site),
+          body: s('origin'),
+          fields: parsedFields,
         );
     }
     return null;
@@ -6540,6 +6594,9 @@ class NgChatController extends ChangeNotifier
         ? ''
         : jsonEncode({'identifier': identifier, 'password': password}),
   });
+
+  bool answerFields(Map<String, String> values) =>
+      _answer({'value': values.isEmpty ? '' : jsonEncode(values)});
 
   String? _modelConfirmationToken;
   String? _modelConfirmationKey;

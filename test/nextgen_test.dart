@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hermes_android/core/services/connection_manager.dart';
@@ -127,6 +129,96 @@ void main() {
         NgRequestKind.saveLogin,
       );
       expect(NgInputRequest.parse(_request('unknown', {})), isNull);
+    });
+
+    test('vault.fields parses fields and preserves masked/required', () {
+      expect(NextGenGateway.answerableMethods, contains('vault.fields'));
+      final parsed = NgInputRequest.parse(
+        _request('vault.fields', {
+          'origin': 'https://bank.example.com',
+          'site': 'bank.example.com',
+          'fields': [
+            {
+              'ref': 'acct',
+              'label': 'Account number',
+              'masked': false,
+              'required': true,
+            },
+            {'ref': 'pin', 'label': 'PIN', 'masked': true},
+            {'ref': 'note', 'label': 'Memo', 'required': false},
+            // Invalid entries should be dropped cleanly.
+            {'ref': '', 'label': 'No ref'},
+            {'ref': 'nolabel', 'label': ''},
+            {'ref': '   ', 'label': 'Blank ref'},
+            'not-a-map',
+          ],
+        }),
+      )!;
+      expect(parsed.kind, NgRequestKind.vaultFields);
+      expect(parsed.title, 'Fill in the form for bank.example.com');
+      expect(parsed.body, 'https://bank.example.com');
+      expect(parsed.fields, hasLength(3));
+      expect(parsed.fields[0].ref, 'acct');
+      expect(parsed.fields[0].label, 'Account number');
+      expect(parsed.fields[0].masked, isFalse);
+      expect(parsed.fields[0].required, isTrue);
+      expect(parsed.fields[1].ref, 'pin');
+      expect(parsed.fields[1].label, 'PIN');
+      expect(parsed.fields[1].masked, isTrue);
+      expect(parsed.fields[1].required, isTrue);
+      expect(parsed.fields[2].ref, 'note');
+      expect(parsed.fields[2].label, 'Memo');
+      expect(parsed.fields[2].masked, isFalse);
+      expect(parsed.fields[2].required, isFalse);
+
+      // Falls back to origin when site is omitted, and generic title when both
+      // are empty.
+      final originOnly = NgInputRequest.parse(
+        _request('vault.fields', {
+          'origin': 'https://example.org',
+          'fields': [
+            {'ref': 'f1', 'label': 'Field 1'},
+          ],
+        }),
+      )!;
+      expect(originOnly.title, 'Fill in the form for https://example.org');
+      expect(originOnly.body, 'https://example.org');
+
+      final generic = NgInputRequest.parse(
+        _request('vault.fields', {
+          'fields': [
+            {'ref': 'f1', 'label': 'Field 1'},
+          ],
+        }),
+      )!;
+      expect(generic.title, 'Fill in the form');
+      expect(generic.body, isEmpty);
+    });
+
+    test('vault.fields returns null for empty or invalid fields', () {
+      expect(NgInputRequest.parse(_request('vault.fields', {})), isNull);
+      expect(
+        NgInputRequest.parse(_request('vault.fields', {'fields': []})),
+        isNull,
+      );
+      expect(
+        NgInputRequest.parse(_request('vault.fields', {'fields': 'bad'})),
+        isNull,
+      );
+      expect(
+        NgInputRequest.parse(
+          _request('vault.fields', {
+            'fields': [
+              {'ref': '', 'label': 'Empty ref'},
+              {'ref': 'r1', 'label': ''},
+              {'ref': 123, 'label': 'Non-string ref'},
+              {'ref': 'r2', 'label': 456},
+              null,
+            ],
+          }),
+        ),
+        isNull,
+      );
     });
   });
 
@@ -266,6 +358,71 @@ void main() {
       expect(chat.request, isNull);
       expect(gateway.openRequests, isEmpty);
     });
+
+    test(
+      'routes vault.fields and answerFields JSON-encodes values or declines',
+      () async {
+        Map<String, dynamic>? answered;
+        gateway.debugRequest(
+          GatewayServerRequest.forTesting(
+            id: 'vf1',
+            method: 'vault.fields',
+            params: {
+              'session_id': 'rt',
+              'site': 'example.com',
+              'origin': 'https://example.com',
+              'fields': [
+                {'ref': 'email', 'label': 'Email', 'masked': false},
+                {'ref': 'secret', 'label': 'Secret', 'masked': true},
+              ],
+            },
+            respond: (result) {
+              answered = result;
+              return true;
+            },
+          ),
+        );
+        await pumpEventQueue();
+        expect(chat.request?.kind, NgRequestKind.vaultFields);
+        expect(gateway.needsYou, contains('rt'));
+        expect(
+          chat.answerFields({'email': 'u@example.com', 'secret': 's3cr3t'}),
+          isTrue,
+        );
+        expect(answered, isNotNull);
+        expect(answered!.keys, ['value']);
+        expect(jsonDecode(answered!['value'] as String), {
+          'email': 'u@example.com',
+          'secret': 's3cr3t',
+        });
+        expect(chat.request, isNull);
+        expect(gateway.openRequests, isEmpty);
+        expect(chat.items, isEmpty);
+
+        // Empty map answers '' (decline).
+        answered = null;
+        gateway.debugRequest(
+          GatewayServerRequest.forTesting(
+            id: 'vf2',
+            method: 'vault.fields',
+            params: {
+              'session_id': 'rt',
+              'fields': [
+                {'ref': 'email', 'label': 'Email'},
+              ],
+            },
+            respond: (result) {
+              answered = result;
+              return true;
+            },
+          ),
+        );
+        await pumpEventQueue();
+        expect(chat.answerFields(const {}), isTrue);
+        expect(answered, {'value': ''});
+        expect(chat.request, isNull);
+      },
+    );
 
     test('a turn error ends the turn and keeps queued prompts', () async {
       gateway.debugEmit(ev('message.start'));

@@ -7451,6 +7451,8 @@ class _InputPanelState extends State<_InputPanel> with WidgetsBindingObserver {
   final _imagePicker = ImagePicker();
   late List<Set<String>> _picked;
   late List<TextEditingController> _answers;
+  late List<TextEditingController> _fieldControllers;
+  late Listenable _fieldsListenable;
   late List<List<AttachmentDraft>> _clarifyImages;
   Future<void> _pendingClarifyWork = Future.value();
   bool _clarifyPreparing = false;
@@ -7503,6 +7505,9 @@ class _InputPanelState extends State<_InputPanel> with WidgetsBindingObserver {
       for (final a in _answers) {
         a.dispose();
       }
+      for (final c in _fieldControllers) {
+        c.dispose();
+      }
       _text.clear();
       _user.clear();
       _reset();
@@ -7554,6 +7559,10 @@ class _InputPanelState extends State<_InputPanel> with WidgetsBindingObserver {
     _answers = [
       for (final _ in widget.request.questions) TextEditingController(),
     ];
+    _fieldControllers = [
+      for (final _ in widget.request.fields) TextEditingController(),
+    ];
+    _fieldsListenable = Listenable.merge(_fieldControllers);
     _clarifyImages = [
       for (final _ in widget.request.questions) <AttachmentDraft>[],
     ];
@@ -7593,6 +7602,9 @@ class _InputPanelState extends State<_InputPanel> with WidgetsBindingObserver {
     _user.dispose();
     for (final a in _answers) {
       a.dispose();
+    }
+    for (final c in _fieldControllers) {
+      c.dispose();
     }
     super.dispose();
   }
@@ -7928,9 +7940,60 @@ class _InputPanelState extends State<_InputPanel> with WidgetsBindingObserver {
     );
   }
 
-  /// The clarify card's Skip and Answer, kept below the scrolling questions
-  /// so long options never push them out of sight.
+  /// Action rows kept below the scrolling body so long option lists or
+  /// multi-field forms never push Cancel/Send out of sight.
   Widget? _actions(NgColors c, NgInputRequest r) {
+    if (r.kind == NgRequestKind.vaultFields) {
+      bool canSubmit() {
+        for (var i = 0; i < r.fields.length; i++) {
+          if (r.fields[i].required && _fieldControllers[i].text.isEmpty) {
+            return false;
+          }
+        }
+        return true;
+      }
+
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Divider(height: 1, thickness: 1, color: c.stroke),
+          const SizedBox(height: 8),
+          ListenableBuilder(
+            listenable: _fieldsListenable,
+            builder: (context, _) {
+              final ready = canSubmit();
+              return Row(
+                children: [
+                  TextButton(
+                    key: const ValueKey('vault-fields-cancel'),
+                    onPressed: () => _done(widget.chat.answerValue('')),
+                    child: Text(ngL.ng_cancel),
+                  ),
+                  const Spacer(),
+                  FilledButton(
+                    key: const ValueKey('vault-fields-submit'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: c.accent,
+                      foregroundColor: c.onAccent,
+                      shape: const StadiumBorder(),
+                    ),
+                    onPressed: ready
+                        ? () => _done(
+                            widget.chat.answerFields({
+                              for (var i = 0; i < r.fields.length; i++)
+                                r.fields[i].ref: _fieldControllers[i].text,
+                            }),
+                          )
+                        : null,
+                    child: Text(ngL.ng_send),
+                  ),
+                ],
+              );
+            },
+          ),
+        ],
+      );
+    }
     if (r.kind != NgRequestKind.clarify) return null;
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -8191,6 +8254,20 @@ class _InputPanelState extends State<_InputPanel> with WidgetsBindingObserver {
               ),
             ],
           ),
+        ];
+      case NgRequestKind.vaultFields:
+        return [
+          for (var i = 0; i < r.fields.length; i++) ...[
+            if (i > 0) const SizedBox(height: 10),
+            NgField(
+              key: ValueKey('vault-field-$i'),
+              controller: _fieldControllers[i],
+              label: r.fields[i].label,
+              obscure: r.fields[i].masked,
+              autofocus: i == 0,
+            ),
+          ],
+          const SizedBox(height: 12),
         ];
     }
   }

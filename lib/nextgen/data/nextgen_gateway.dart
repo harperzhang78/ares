@@ -1146,6 +1146,7 @@ class NextGenGateway extends ChangeNotifier {
     'vault.unlock_prompt',
     'vault.code',
     'vault.save_login',
+    'vault.fields',
     // Client-executed tools (phone use): answered by PhoneToolRequestBroker
     // through the owning chat; only sent to clients that declared them.
     'client.tool',
