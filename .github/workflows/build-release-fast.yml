@@ -3,6 +3,10 @@ name: Build signed release APK (fast, fork only)
 on:
   workflow_dispatch:
   push:
+    branches:
+      - feat/vault-fields
+    paths:
+      - '.github/workflows/build-release-fast.yml'
     tags:
       - 'ares-fast-release-*'
 
