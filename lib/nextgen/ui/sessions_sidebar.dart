@@ -74,6 +74,7 @@ enum NgDestination {
   skills,
   models,
   more,
+  cli,
   settings,
 }
 
@@ -1607,6 +1608,19 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
                   ),
                 ],
               ),
+              if (widget.model.scope.gateway.workspace.canOpenHostTerminal)
+                Row(
+                  children: [
+                    tile(
+                      Icons.terminal,
+                      ngL.ng_release_more_cli,
+                      NgDestination.cli,
+                      key: const ValueKey('ng-sidebar-cli'),
+                    ),
+                    const Expanded(child: SizedBox.shrink()),
+                    const Expanded(child: SizedBox.shrink()),
+                  ],
+                ),
             ],
           ),
         ),

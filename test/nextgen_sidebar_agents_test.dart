@@ -1405,7 +1405,13 @@ void main() {
         await _settle(tester);
         expect(destinations, [NgDestination.kanban, NgDestination.agents]);
 
-        // More and Settings are fixed: not shortcut tiles, no picker.
+        // CLI is a fixed direct-access tile in the chat sidebar, not buried
+        // behind More. More and Settings remain fixed too.
+        final cliTile = find.byKey(const ValueKey('ng-sidebar-cli'));
+        expect(cliTile, findsOneWidget);
+        await tester.tap(cliTile);
+        await _settle(tester);
+        expect(destinations.last, NgDestination.cli);
         expect(
           find.byKey(const ValueKey('ng-sidebar-shortcut-4')),
           findsNothing,

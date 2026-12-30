@@ -48,6 +48,7 @@ import 'capabilities_page.dart';
 import 'discover_page.dart';
 import 'brand.dart';
 import 'chat_view.dart';
+import 'cli_page.dart';
 import 'inbox_page.dart';
 import 'insights_page.dart';
 import '../../core/screens/bots_screen.dart';
@@ -1854,6 +1855,7 @@ class _NgMainPageState extends State<_NgMainContent>
         onNewProjectChat: _newProjectChat,
         onSessionsMutated: () => unawaited(_sessions?.refresh()),
       ),
+      NgDestination.cli => NgCliPage(gateway: NgScope.of(context).gateway),
       NgDestination.settings => NgSettingsPage(
         initialCategory: settingsCategory,
         initialTarget: settingsTarget,
