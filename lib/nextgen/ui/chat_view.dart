@@ -8,6 +8,8 @@ import '../../core/bots/agent_activity.dart';
 import '../../core/bots/bot_face_builder.dart';
 import '../../core/services/remote_workspace.dart' show botDesktopDisplayName;
 import '../../core/workspace/terminal_chat_link.dart';
+import '../../core/workspace/terminal_page.dart';
+import '../../core/workspace/workspace_registry.dart';
 import '../../core/services/hermes_deeplink.dart' show appendComposerPrefill;
 import '../../core/services/connection_manager.dart';
 import '../../core/services/voice_locale.dart';
@@ -3742,6 +3744,9 @@ class _NgChatViewState extends State<NgChatView>
             const agentBrowserToolValue = 'agent-browser';
             const undoToolValue = 'undo';
             bool eligible(String id) => switch (id) {
+              'terminal' =>
+                chat.storedId != null &&
+                    chat.gateway.workspace.canOpenHostTerminal,
               NgChatToolbarAction.find => chat.items.isNotEmpty,
               NgChatToolbarAction.files =>
                 chat.storedId != null &&
@@ -3776,6 +3781,7 @@ class _NgChatViewState extends State<NgChatView>
                 if (selection.effective.contains(id) && eligible(id)) id,
             ].take(iconBudget).toSet();
             final menu = [
+              if (eligible('terminal')) 'terminal',
               if (eligible(agentBrowserToolValue) &&
                   !icons.contains(agentBrowserToolValue))
                 agentBrowserToolValue,
@@ -3785,6 +3791,8 @@ class _NgChatViewState extends State<NgChatView>
                 if (eligible(id) && !icons.contains(id)) id,
             ];
             String label(String id) => switch (id) {
+              'terminal' =>
+                context.sharedL10n.release_core_workspace_label_terminals,
               NgChatToolbarAction.find =>
                 context.sharedL10n.release_chat_find_in_transcript,
               NgChatToolbarAction.files =>
@@ -3810,6 +3818,7 @@ class _NgChatViewState extends State<NgChatView>
               _ => ngL.ng_usage,
             };
             IconData icon(String id) => switch (id) {
+              'terminal' => Icons.terminal,
               NgChatToolbarAction.find => Icons.find_in_page_outlined,
               NgChatToolbarAction.files => Icons.account_tree_outlined,
               NgChatToolbarAction.palette => Icons.keyboard_command_key,
@@ -3826,6 +3835,65 @@ class _NgChatViewState extends State<NgChatView>
                 return;
               }
               switch (id) {
+                case 'terminal':
+                  final sessionId = chat.storedId;
+                  if (sessionId == null) return;
+                  final row = Session(
+                    id: sessionId,
+                    title: '',
+                    model: '',
+                    source: '',
+                    messageCount: 0,
+                    isActive: false,
+                    preview: '',
+                    startedAt: DateTime.now().millisecondsSinceEpoch / 1000,
+                  );
+                  final link = TerminalChatLink(
+                    chat.gateway.connection,
+                    sessionId,
+                  );
+                  link.attachment = TerminalChatAttachment(
+                    chat.gateway.workspace,
+                    (text) {
+                      if (!mounted ||
+                          !identical(chat, fileChat) ||
+                          chat.storedId != sessionId ||
+                          text.isEmpty) {
+                        return;
+                      }
+                      final previous = _input.text;
+                      final draft = previous.isEmpty
+                          ? text
+                          : '$previous\n$text';
+                      _input.value = TextEditingValue(
+                        text: draft,
+                        selection: TextSelection.collapsed(
+                          offset: draft.length,
+                        ),
+                      );
+                    },
+                    () =>
+                        mounted &&
+                        identical(chat, fileChat) &&
+                        chat.storedId == sessionId,
+                  );
+                  await Navigator.of(context).push<void>(
+                    MaterialPageRoute(
+                      builder: (routeContext) => buildTerminalPage(
+                        routeContext,
+                        WorkspaceTarget(
+                          chat.gateway.connection,
+                          row,
+                          true,
+                          () =>
+                              mounted &&
+                              identical(chat, fileChat) &&
+                              chat.storedId == sessionId,
+                          link,
+                        ),
+                      ),
+                    ),
+                  );
                 case NgChatToolbarAction.find:
                   _reader.currentState?.open();
                 case NgChatToolbarAction.files:
