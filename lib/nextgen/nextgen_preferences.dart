@@ -254,6 +254,8 @@ abstract final class NextGenPreferences {
   static const sidebarAgentsCollapsedKey = 'nextgen_sidebar_agents_collapsed';
   static const sidebarCollapsedAgentsKeyPrefix =
       'nextgen_sidebar_agents_folded.';
+  static const sidebarFoldedProjectsKeyPrefix =
+      'nextgen_sidebar_projects_folded.';
   static const sidebarGroupsCollapsedKeyPrefix =
       'nextgen.sidebar.groups_collapsed.';
   static const discoverNoticeAcceptedKey = 'nextgen_discover_notice_accepted';

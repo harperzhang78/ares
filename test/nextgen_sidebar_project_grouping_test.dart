@@ -269,30 +269,14 @@ void main() {
         },
       );
 
-      // Default is flat list: no project fetches or headers yet.
-      expect(treeCalls, 0);
-      expect(find.text('FRONTEND'), findsNothing);
-      expect(find.text('NO PROJECT'), findsNothing);
-      expect(find.text('PINNED'), findsOneWidget);
-      expect(find.text('RECENT'), findsOneWidget);
-
-      // Option appears even while support is still unknown.
-      await _openOrganiseMenu(tester);
-      expect(
-        find.widgetWithText(CheckedPopupMenuItem<Object>, 'Group by project'),
-        findsOneWidget,
-      );
-      await tester.tap(
-        find.widgetWithText(CheckedPopupMenuItem<Object>, 'Group by project'),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
-
-      // While projects.tree is still loading, UI stays non-blocking and renders
-      // a flat list rather than misclassifying every chat as "No project".
+      // Default is project grouping: the tree loads immediately, but while
+      // it is still loading the UI stays non-blocking and renders a flat
+      // list rather than misclassifying every chat as "No project".
       expect(treeCalls, 1);
       expect(find.text('Design tokens'), findsOneWidget);
       expect(find.text('NO PROJECT'), findsNothing);
+      expect(find.text('PINNED'), findsOneWidget);
+      expect(find.text('RECENT'), findsOneWidget);
 
       // Complete projects.tree with two projects + synthetic Home bucket.
       treeGate.complete({
@@ -346,8 +330,7 @@ void main() {
       // Running halo, unread status dot, and relative timestamps stay intact.
       expect(
         find.byWidgetPredicate(
-          (w) =>
-              w is AgentActivityHalo && w.activity == AgentActivity.working,
+          (w) => w is AgentActivityHalo && w.activity == AgentActivity.working,
         ),
         findsOneWidget,
       );
@@ -371,129 +354,183 @@ void main() {
     },
   );
 
-  testWidgets('re-groups on projects.changed and ignores duplicates or other profiles', (
+  testWidgets('folding a project hides its chats and unfolds again', (
     tester,
   ) async {
-    var treeCalls = 0;
-    var treeResponse = <String, dynamic>{
-      'projects': [
-        {
-          'id': 'p-alpha',
-          'label': 'Alpha',
-          'sessionIds': ['s1'],
-        },
-      ],
-      'scoped_session_ids': ['s1'],
-    };
-
+    final rows = [
+      _row('s1', 'Design tokens', ago: 120, active: true),
+      _row('s2', 'API schema', ago: 180),
+      _row('s3', 'Button audit', ago: 240),
+    ];
     final h = await _pumpSidebar(
       tester,
-      rows: [
-        _row('s1', 'First chat', ago: 60),
-        _row('s2', 'Second chat', ago: 120),
-      ],
-      onCall: (method, _) async {
+      rows: rows,
+      onCall: (method, _) {
         if (method == 'projects.tree') {
-          treeCalls++;
-          return treeResponse;
+          return Future.value(<String, dynamic>{
+            'projects': [
+              {
+                'id': 'p-fe',
+                'label': 'Frontend',
+                'sessionIds': ['s1', 's3'],
+              },
+              {
+                'id': 'p-be',
+                'label': 'Backend',
+                'sessionIds': ['s2'],
+              },
+            ],
+            'scoped_session_ids': ['s1', 's2', 's3'],
+          });
         }
-        return const <String, dynamic>{};
+        return Future.value(const <String, dynamic>{});
       },
     );
+    await _settle(tester);
+    expect(find.text('FRONTEND'), findsOneWidget);
+    expect(find.text('Design tokens'), findsOneWidget);
+    expect(find.text('API schema'), findsOneWidget);
 
-    await _chooseOrganise(tester, 'Group by project');
-    expect(treeCalls, 1);
-    expect(find.text('ALPHA'), findsOneWidget);
-    expect(find.text('NO PROJECT'), findsOneWidget);
-
-    // Move s2 into a new project "Beta" and rename Alpha -> Alpha v2.
-    treeResponse = {
-      'projects': [
-        {
-          'id': 'p-alpha',
-          'label': 'Alpha v2',
-          'sessionIds': ['s1'],
-        },
-        {
-          'id': 'p-beta',
-          'label': 'Beta',
-          'sessionIds': ['s2'],
-        },
-      ],
-      'scoped_session_ids': ['s1', 's2'],
-    };
-
-    // Unrelated profile broadcast must be ignored.
-    h.gateway.debugEmit(
-      StreamEvent(
-        type: 'projects.changed',
-        data: const {
-          'broadcast_id': 'b-other',
-          'profiles': ['personal'],
-        },
-      ),
-    );
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(treeCalls, 1);
-
-    // Matching profile broadcast refreshes and re-groups.
-    h.gateway.debugEmit(
-      StreamEvent(
-        type: 'projects.changed',
-        data: const {
-          'broadcast_id': 'b-1',
-          'profiles': ['work'],
-        },
-      ),
-    );
-    await tester.pump(const Duration(milliseconds: 350));
+    await tester.tap(find.byKey(const ValueKey('ng-sidebar-project-Frontend')));
     await tester.pump();
-    expect(treeCalls, 2);
-    expect(find.text('ALPHA V2'), findsOneWidget);
-    expect(find.text('BETA'), findsOneWidget);
-    expect(find.text('NO PROJECT'), findsNothing);
+    expect(find.text('Design tokens'), findsNothing);
+    expect(find.text('Button audit'), findsNothing);
+    expect(find.text('API schema'), findsOneWidget);
+    expect(find.text('FRONTEND'), findsOneWidget);
+    expect(find.text('BACKEND'), findsOneWidget);
 
-    // Duplicate broadcast_id is deduped.
-    h.gateway.debugEmit(
-      StreamEvent(
-        type: 'projects.changed',
-        data: const {
-          'broadcast_id': 'b-1',
-          'profiles': ['work'],
-        },
-      ),
-    );
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(treeCalls, 2);
-
-    // While in standard grouping, projects.changed marks overview stale without
-    // fetching immediately; switching back to project grouping refreshes it.
-    await _chooseOrganise(tester, 'Default grouping');
-    treeResponse = {
-      'projects': [
-        {
-          'id': 'p-gamma',
-          'label': 'Gamma',
-          'sessionIds': ['s1', 's2'],
-        },
-      ],
-      'scoped_session_ids': ['s1', 's2'],
-    };
-    h.gateway.debugEmit(
-      StreamEvent(
-        type: 'projects.changed',
-        data: const {'broadcast_id': 'b-2'},
-      ),
-    );
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(treeCalls, 2);
-
-    await _chooseOrganise(tester, 'Group by project');
-    expect(treeCalls, 3);
-    expect(find.text('GAMMA'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('ng-sidebar-project-Frontend')));
+    await tester.pump();
+    expect(find.text('Design tokens'), findsOneWidget);
+    expect(find.text('Button audit'), findsOneWidget);
 
     await h.dispose(tester);
   });
+
+  testWidgets(
+    're-groups on projects.changed and ignores duplicates or other profiles',
+    (tester) async {
+      var treeCalls = 0;
+      var treeResponse = <String, dynamic>{
+        'projects': [
+          {
+            'id': 'p-alpha',
+            'label': 'Alpha',
+            'sessionIds': ['s1'],
+          },
+        ],
+        'scoped_session_ids': ['s1'],
+      };
+
+      final h = await _pumpSidebar(
+        tester,
+        rows: [
+          _row('s1', 'First chat', ago: 60),
+          _row('s2', 'Second chat', ago: 120),
+        ],
+        onCall: (method, _) async {
+          if (method == 'projects.tree') {
+            treeCalls++;
+            return treeResponse;
+          }
+          return const <String, dynamic>{};
+        },
+      );
+
+      await _chooseOrganise(tester, 'Group by project');
+      expect(treeCalls, 1);
+      expect(find.text('ALPHA'), findsOneWidget);
+      expect(find.text('NO PROJECT'), findsOneWidget);
+
+      // Move s2 into a new project "Beta" and rename Alpha -> Alpha v2.
+      treeResponse = {
+        'projects': [
+          {
+            'id': 'p-alpha',
+            'label': 'Alpha v2',
+            'sessionIds': ['s1'],
+          },
+          {
+            'id': 'p-beta',
+            'label': 'Beta',
+            'sessionIds': ['s2'],
+          },
+        ],
+        'scoped_session_ids': ['s1', 's2'],
+      };
+
+      // Unrelated profile broadcast must be ignored.
+      h.gateway.debugEmit(
+        StreamEvent(
+          type: 'projects.changed',
+          data: const {
+            'broadcast_id': 'b-other',
+            'profiles': ['personal'],
+          },
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(treeCalls, 1);
+
+      // Matching profile broadcast refreshes and re-groups.
+      h.gateway.debugEmit(
+        StreamEvent(
+          type: 'projects.changed',
+          data: const {
+            'broadcast_id': 'b-1',
+            'profiles': ['work'],
+          },
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pump();
+      expect(treeCalls, 2);
+      expect(find.text('ALPHA V2'), findsOneWidget);
+      expect(find.text('BETA'), findsOneWidget);
+      expect(find.text('NO PROJECT'), findsNothing);
+
+      // Duplicate broadcast_id is deduped.
+      h.gateway.debugEmit(
+        StreamEvent(
+          type: 'projects.changed',
+          data: const {
+            'broadcast_id': 'b-1',
+            'profiles': ['work'],
+          },
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(treeCalls, 2);
+
+      // While in standard grouping, projects.changed marks overview stale without
+      // fetching immediately; switching back to project grouping refreshes it.
+      await _chooseOrganise(tester, 'Default grouping');
+      treeResponse = {
+        'projects': [
+          {
+            'id': 'p-gamma',
+            'label': 'Gamma',
+            'sessionIds': ['s1', 's2'],
+          },
+        ],
+        'scoped_session_ids': ['s1', 's2'],
+      };
+      h.gateway.debugEmit(
+        StreamEvent(
+          type: 'projects.changed',
+          data: const {'broadcast_id': 'b-2'},
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(treeCalls, 2);
+
+      await _chooseOrganise(tester, 'Group by project');
+      expect(treeCalls, 3);
+      expect(find.text('GAMMA'), findsOneWidget);
+
+      await h.dispose(tester);
+    },
+  );
 
   testWidgets(
     'hides Group by project when repository already knows gateway is unsupported',
@@ -503,11 +540,7 @@ void main() {
         rows: [_row('s1', 'Solo chat')],
         preProbeUnsupported: true,
         onCall: (method, _) async {
-          throw JsonRpcError(
-            method,
-            'Method not found',
-            code: -32601,
-          );
+          throw JsonRpcError(method, 'Method not found', code: -32601);
         },
       );
 
@@ -538,11 +571,7 @@ void main() {
         rows: [_row('s1', 'Chat one'), _row('s2', 'Chat two')],
         onCall: (method, _) async {
           if (method == 'projects.tree') {
-            throw JsonRpcError(
-              method,
-              'Method not found',
-              code: -32601,
-            );
+            throw JsonRpcError(method, 'Method not found', code: -32601);
           }
           return const <String, dynamic>{};
         },

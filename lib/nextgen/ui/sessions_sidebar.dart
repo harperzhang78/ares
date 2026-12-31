@@ -85,6 +85,17 @@ class NgSessionsModel extends ChangeNotifier {
     _loadExcludedSources();
     sessionSourceFilterChanges.addListener(_onSourceFilterChanged);
     _listen();
+    _applyProjectGroupingDefault();
+  }
+
+  /// Projects are the sidebar's default organisation: kick off the project
+  /// tree load unless the gateway has already proven it unsupported.
+  void _applyProjectGroupingDefault() {
+    if (!projectsGroupingSupported && _group == SessionGroup.project) {
+      _group = SessionGroup.standard;
+    } else if (_group == SessionGroup.project) {
+      unawaited(loadProjectsOverview());
+    }
   }
 
   Set<String> _excludedSources = const <String>{};
@@ -168,11 +179,7 @@ class NgSessionsModel extends ChangeNotifier {
     _serverOffset = 0;
     hasMore = false;
     _listen();
-    if (!projectsGroupingSupported && _group == SessionGroup.project) {
-      _group = SessionGroup.standard;
-    } else if (_group == SessionGroup.project) {
-      unawaited(loadProjectsOverview());
-    }
+    _applyProjectGroupingDefault();
   }
 
   List<Session> sessions = [];
@@ -491,7 +498,7 @@ class NgSessionsModel extends ChangeNotifier {
   String? error;
   String query = '';
   SessionSort sort = SessionSort.recent;
-  SessionGroup _group = SessionGroup.standard;
+  SessionGroup _group = SessionGroup.project;
   SessionGroup get group => _group;
   set group(SessionGroup value) {
     if (_group == value) return;
@@ -880,6 +887,35 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
     }
   }
 
+  /// Projects folded away (kept per connection, keyed by project label).
+  Set<String> _foldedProjects = {};
+
+  String get _foldedProjectsKey =>
+      '${NextGenPreferences.sidebarFoldedProjectsKeyPrefix}'
+      '${widget.model.scope.connection.id}';
+
+  void _loadFoldedProjects() {
+    try {
+      _foldedProjects = {
+        ...?widget.model.scope.prefs.getStringList(_foldedProjectsKey),
+      };
+    } catch (_) {
+      _foldedProjects = {};
+    }
+  }
+
+  void _toggleProjectFold(String label) {
+    setState(() {
+      if (!_foldedProjects.remove(label)) _foldedProjects.add(label);
+    });
+    // The fold still holds for this visit if storage fails.
+    unawaited(
+      widget.model.scope.prefs
+          .setStringList(_foldedProjectsKey, _foldedProjects.toList()..sort())
+          .catchError((Object _) => false),
+    );
+  }
+
   void _toggleAgentCollapsed(String name) {
     setState(() {
       if (!_collapsedAgents.remove(name)) _collapsedAgents.add(name);
@@ -902,6 +938,7 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
     );
     _loadGroupsFold(force: true);
     _loadCollapsedAgents();
+    _loadFoldedProjects();
     _syncAgentsVisibility();
   }
 
@@ -976,6 +1013,7 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
       oldWidget.agentsModel?.setSidebarOpen(false);
       _showAllAgentSessions.clear();
       _loadCollapsedAgents();
+      _loadFoldedProjects();
       _syncAgentsVisibility();
     }
   }
@@ -1455,16 +1493,24 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
                         ]
                       else if (widget.model.group == SessionGroup.project &&
                           widget.model.projectsOverview != null)
-                        for (final g in labelledGroups(
-                          rest,
-                          (s) =>
-                              widget.model.projectsOverview!.ownerLabelOf(
-                                s.id,
-                              ) ??
-                              ngL.ng_no_project,
-                        ).entries) ...[
-                          NgSectionLabel(g.key),
-                          for (final s in g.value) _tile(c, s, needsYou),
+                        for (final g
+                            in labelledGroups(
+                              rest,
+                              (s) =>
+                                  widget.model.projectsOverview!.ownerLabelOf(
+                                    s.id,
+                                  ) ??
+                                  ngL.ng_no_project,
+                            ).entries.toList()..sort((a, b) {
+                              final aHome = a.key == ngL.ng_no_project;
+                              final bHome = b.key == ngL.ng_no_project;
+                              if (aHome != bHome) return aHome ? 1 : -1;
+                              return a.key.compareTo(b.key);
+                            })) ...[
+                          _projectHeader(c, g.key, g.value.length),
+                          if (!(_foldedProjects.contains(g.key) &&
+                              widget.model.query.isEmpty))
+                            for (final s in g.value) _tile(c, s, needsYou),
                         ]
                       else
                         for (final s in rest) _tile(c, s, needsYou),
@@ -2310,6 +2356,36 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
       }
     }
     return context.sharedL10n.input_needed;
+  }
+
+  /// Foldable header for one project group: chevron + label + chat count.
+  /// Tapping folds/unfolds the group's chats (search forces expansion).
+  Widget _projectHeader(NgColors c, String label, int count) {
+    final folded = _foldedProjects.contains(label);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
+      child: InkWell(
+        key: ValueKey('ng-sidebar-project-$label'),
+        onTap: () => _toggleProjectFold(label),
+        child: Row(
+          children: [
+            Icon(
+              folded ? Icons.chevron_right : Icons.keyboard_arrow_down,
+              size: 16,
+              color: c.text3,
+            ),
+            const SizedBox(width: 4),
+            Expanded(
+              child: Text(
+                label.toUpperCase(),
+                style: NgType.eyebrow.copyWith(color: c.text3),
+              ),
+            ),
+            Text('$count', style: NgType.eyebrow.copyWith(color: c.text3)),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _tile(NgColors c, Session s, Set<String> needsYou) {
