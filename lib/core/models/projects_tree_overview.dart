@@ -212,6 +212,17 @@ class ProjectsTreeOverview {
     return null;
   }
 
+  /// The project id owning [sessionId], or null when no project claims it.
+  String? ownerIdOf(String sessionId) => sessionProjects[sessionId];
+
+  /// The label of the project with [id], or null when it is not listed.
+  String? labelOfId(String id) {
+    for (final project in projects) {
+      if (project.id == id) return project.label;
+    }
+    return null;
+  }
+
   /// The Home bucket id the backend's tree uses for unfiled chats.
   static const String noProjectId = '__no_project__';
 

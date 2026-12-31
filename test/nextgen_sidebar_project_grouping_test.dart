@@ -130,12 +130,14 @@ class _Harness {
     required this.model,
     required this.prefs,
     required this.api,
+    required this.scope,
   });
 
   final _FakeProjectsGateway gateway;
   final NgSessionsModel model;
   final SharedPreferences prefs;
   final _FakeApi api;
+  final NgScope Function(Widget) scope;
 
   Future<void> dispose(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox());
@@ -222,7 +224,13 @@ Future<_Harness> _pumpSidebar(
     ),
   );
   await tester.pump();
-  return _Harness(gateway: gateway, model: model, prefs: prefs, api: api);
+  return _Harness(
+    gateway: gateway,
+    model: model,
+    prefs: prefs,
+    api: api,
+    scope: scope,
+  );
 }
 
 Future<void> _settle(WidgetTester tester) async {
@@ -391,7 +399,7 @@ void main() {
     expect(find.text('Design tokens'), findsOneWidget);
     expect(find.text('API schema'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('ng-sidebar-project-Frontend')));
+    await tester.tap(find.byKey(const ValueKey('ng-sidebar-project-p-fe')));
     await tester.pump();
     expect(find.text('Design tokens'), findsNothing);
     expect(find.text('Button audit'), findsNothing);
@@ -399,10 +407,55 @@ void main() {
     expect(find.text('FRONTEND'), findsOneWidget);
     expect(find.text('BACKEND'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('ng-sidebar-project-Frontend')));
+    await tester.tap(find.byKey(const ValueKey('ng-sidebar-project-p-fe')));
     await tester.pump();
     expect(find.text('Design tokens'), findsOneWidget);
     expect(find.text('Button audit'), findsOneWidget);
+
+    await h.dispose(tester);
+  });
+
+  testWidgets('fold state is remembered when the app restarts', (tester) async {
+    final rows = [
+      _row('s1', 'Design tokens', ago: 120, active: true),
+      _row('s2', 'API schema', ago: 180),
+    ];
+    final h = await _pumpSidebar(
+      tester,
+      rows: rows,
+      onCall: (method, _) {
+        if (method == 'projects.tree') {
+          return Future.value(<String, dynamic>{
+            'projects': [
+              {
+                'id': 'p-fe',
+                'label': 'Frontend',
+                'sessionIds': ['s1'],
+              },
+              {
+                'id': 'p-be',
+                'label': 'Backend',
+                'sessionIds': ['s2'],
+              },
+            ],
+            'scoped_session_ids': ['s1', 's2'],
+          });
+        }
+        return Future.value(const <String, dynamic>{});
+      },
+    );
+    await _settle(tester);
+    await tester.tap(find.byKey(const ValueKey('ng-sidebar-project-p-fe')));
+    await _settle(tester);
+    expect(find.text('Design tokens'), findsNothing);
+    expect(h.model.isProjectFolded('p-fe'), isTrue);
+
+    // Simulate a cold start: a brand-new model over the same prefs.
+    final restored = NgSessionsModel(h.scope(const SizedBox()))
+      ..sessions = rows;
+    expect(restored.isProjectFolded('p-fe'), isTrue);
+    expect(restored.isProjectFolded('p-be'), isFalse);
+    restored.dispose();
 
     await h.dispose(tester);
   });

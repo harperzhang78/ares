@@ -85,6 +85,7 @@ class NgSessionsModel extends ChangeNotifier {
   NgSessionsModel(NgScope scope) : _scope = scope {
     _bindSearchAccess();
     _loadExcludedSources();
+    _loadFoldedProjects();
     sessionSourceFilterChanges.addListener(_onSourceFilterChanged);
     _listen();
     _applyProjectGroupingDefault();
@@ -110,6 +111,36 @@ class NgSessionsModel extends ChangeNotifier {
     final key = _sourceScopeKey;
     _loadedSourceScopeKey = key;
     _excludedSources = readExcludedSessionSources(_scope.prefs, key);
+  }
+
+  /// Projects folded away, keyed by project id (not label, so a rename
+  /// keeps the state) and persisted per connection + profile, so the
+  /// open/close state is remembered across app restarts.
+  Set<String> _foldedProjects = {};
+
+  String get _foldedProjectsKey =>
+      '${NextGenPreferences.sidebarFoldedProjectsKeyPrefix}$_sourceScopeKey';
+
+  void _loadFoldedProjects() {
+    try {
+      _foldedProjects = {...?_scope.prefs.getStringList(_foldedProjectsKey)};
+    } catch (_) {
+      _foldedProjects = {};
+    }
+  }
+
+  bool isProjectFolded(String projectId) => _foldedProjects.contains(projectId);
+
+  void toggleProjectFold(String projectId) {
+    if (projectId.isEmpty) return;
+    if (!_foldedProjects.remove(projectId)) _foldedProjects.add(projectId);
+    notifyListeners();
+    // The fold still holds for this visit if storage fails.
+    unawaited(
+      _scope.prefs
+          .setStringList(_foldedProjectsKey, _foldedProjects.toList()..sort())
+          .catchError((Object _) => false),
+    );
   }
 
   void _onSourceFilterChanged() {
@@ -151,8 +182,9 @@ class NgSessionsModel extends ChangeNotifier {
       _scope = value;
       if (prefsChanged || nextSourceScope != _loadedSourceScopeKey) {
         _loadExcludedSources();
-        notifyListeners();
+        _loadFoldedProjects();
       }
+      notifyListeners();
       return;
     }
     _generation++;
@@ -160,6 +192,7 @@ class NgSessionsModel extends ChangeNotifier {
     _scope = value;
     _bindSearchAccess();
     _loadExcludedSources();
+    _loadFoldedProjects();
     _seen = null;
     _unreadWriteGenerations.clear();
     _unreadWrites.clear();
@@ -913,35 +946,6 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
     }
   }
 
-  /// Projects folded away (kept per connection, keyed by project label).
-  Set<String> _foldedProjects = {};
-
-  String get _foldedProjectsKey =>
-      '${NextGenPreferences.sidebarFoldedProjectsKeyPrefix}'
-      '${widget.model.scope.connection.id}';
-
-  void _loadFoldedProjects() {
-    try {
-      _foldedProjects = {
-        ...?widget.model.scope.prefs.getStringList(_foldedProjectsKey),
-      };
-    } catch (_) {
-      _foldedProjects = {};
-    }
-  }
-
-  void _toggleProjectFold(String label) {
-    setState(() {
-      if (!_foldedProjects.remove(label)) _foldedProjects.add(label);
-    });
-    // The fold still holds for this visit if storage fails.
-    unawaited(
-      widget.model.scope.prefs
-          .setStringList(_foldedProjectsKey, _foldedProjects.toList()..sort())
-          .catchError((Object _) => false),
-    );
-  }
-
   void _toggleAgentCollapsed(String name) {
     setState(() {
       if (!_collapsedAgents.remove(name)) _collapsedAgents.add(name);
@@ -964,7 +968,6 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
     );
     _loadGroupsFold(force: true);
     _loadCollapsedAgents();
-    _loadFoldedProjects();
     _syncAgentsVisibility();
   }
 
@@ -1039,7 +1042,6 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
       oldWidget.agentsModel?.setSidebarOpen(false);
       _showAllAgentSessions.clear();
       _loadCollapsedAgents();
-      _loadFoldedProjects();
       _syncAgentsVisibility();
     }
   }
@@ -1522,13 +1524,21 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
                         for (final g in labelledGroups(
                           rest,
                           (s) =>
-                              widget.model.projectsOverview!.ownerLabelOf(
-                                s.id,
-                              ) ??
-                              ngL.ng_no_project,
+                              widget.model.projectsOverview!.ownerIdOf(s.id) ??
+                              ProjectsTreeOverview.noProjectId,
                         ).entries) ...[
-                          _projectHeader(c, g.key, g.value.length),
-                          if (!(_foldedProjects.contains(g.key) &&
+                          _projectHeader(
+                            c,
+                            g.key,
+                            g.key == ProjectsTreeOverview.noProjectId
+                                ? ngL.ng_no_project
+                                : (widget.model.projectsOverview!.labelOfId(
+                                        g.key,
+                                      ) ??
+                                      g.key),
+                            g.value.length,
+                          ),
+                          if (!(widget.model.isProjectFolded(g.key) &&
                               widget.model.query.isEmpty))
                             for (final s in g.value) _tile(c, s, needsYou),
                         ]
@@ -2380,13 +2390,14 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
 
   /// Foldable header for one project group: chevron + label + chat count.
   /// Tapping folds/unfolds the group's chats (search forces expansion).
-  Widget _projectHeader(NgColors c, String label, int count) {
-    final folded = _foldedProjects.contains(label);
+  /// Fold state lives in the model, persisted by project id.
+  Widget _projectHeader(NgColors c, String projectId, String label, int count) {
+    final folded = widget.model.isProjectFolded(projectId);
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
       child: InkWell(
-        key: ValueKey('ng-sidebar-project-$label'),
-        onTap: () => _toggleProjectFold(label),
+        key: ValueKey('ng-sidebar-project-$projectId'),
+        onTap: () => widget.model.toggleProjectFold(projectId),
         child: Row(
           children: [
             Icon(
