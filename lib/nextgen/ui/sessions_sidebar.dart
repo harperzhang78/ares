@@ -20,6 +20,7 @@ import '../../core/services/live_change_refresher.dart'
 import '../../core/services/projects_gateway_client.dart'
     show ProjectsUnsupportedException;
 import '../../core/services/projects_repository.dart' show ProjectsSupport;
+import '../../core/services/ws_client.dart' show JsonRpcError;
 import '../../core/services/remote_workspace.dart'
     show BotRosterProfile, BotRosterSession, RoomSummary;
 import '../../core/services/session_search_projection.dart';
@@ -48,6 +49,7 @@ import 'gateway_label.dart';
 import '../nextgen_preferences.dart';
 import '../theme/nextgen_theme.dart';
 import 'nextgen_scope.dart';
+import '../data/nextgen_gateway.dart';
 import 'sidebar_shortcuts_ui.dart';
 import 'widgets.dart';
 import '../nextgen_l10n.dart';
@@ -304,6 +306,25 @@ class NgSessionsModel extends ChangeNotifier {
       scope.gateway.projects(scope.prefs).repository.current.support !=
           ProjectsSupport.unsupported;
 
+  /// Fallback for gateways without `projects.tree`: drop the project
+  /// overview and revert the sidebar to the flat list.
+  void _markProjectTreeUnsupported({
+    required int generation,
+    required NextGenGateway targetGateway,
+  }) {
+    if (_disposed ||
+        generation != _projectsOverviewGeneration ||
+        !identical(scope.gateway, targetGateway)) {
+      return;
+    }
+    _projectTreeUnsupported = true;
+    _projectsOverview = null;
+    _projectsOverviewStale = false;
+    if (_group == SessionGroup.project) {
+      _group = SessionGroup.standard;
+    }
+  }
+
   /// Loads (or refreshes) the gateway's project tree overview for grouping
   /// chats by project without blocking the sidebar UI.
   Future<void> loadProjectsOverview({bool refresh = false}) async {
@@ -325,16 +346,21 @@ class NgSessionsModel extends ChangeNotifier {
       _projectsOverview = overview;
       _projectsOverviewStale = false;
     } on ProjectsUnsupportedException {
-      if (_disposed ||
-          generation != _projectsOverviewGeneration ||
-          !identical(scope.gateway, targetGateway)) {
-        return;
-      }
-      _projectTreeUnsupported = true;
-      _projectsOverview = null;
-      _projectsOverviewStale = false;
-      if (_group == SessionGroup.project) {
-        _group = SessionGroup.standard;
+      _markProjectTreeUnsupported(
+        generation: generation,
+        targetGateway: targetGateway,
+      );
+    } on JsonRpcError catch (error) {
+      // A gateway that answers the RPC with -32601 (or "method not found")
+      // lacks projects.tree; treat it like the unsupported verdict above.
+      final message = error.message.toLowerCase();
+      if (error.code == -32601 ||
+          message.contains('method not found') ||
+          message.contains('unknown method')) {
+        _markProjectTreeUnsupported(
+          generation: generation,
+          targetGateway: targetGateway,
+        );
       }
     } catch (_) {
       // Transient transport or superseded failure: keep any previously loaded
@@ -1493,20 +1519,14 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
                         ]
                       else if (widget.model.group == SessionGroup.project &&
                           widget.model.projectsOverview != null)
-                        for (final g
-                            in labelledGroups(
-                              rest,
-                              (s) =>
-                                  widget.model.projectsOverview!.ownerLabelOf(
-                                    s.id,
-                                  ) ??
-                                  ngL.ng_no_project,
-                            ).entries.toList()..sort((a, b) {
-                              final aHome = a.key == ngL.ng_no_project;
-                              final bHome = b.key == ngL.ng_no_project;
-                              if (aHome != bHome) return aHome ? 1 : -1;
-                              return a.key.compareTo(b.key);
-                            })) ...[
+                        for (final g in labelledGroups(
+                          rest,
+                          (s) =>
+                              widget.model.projectsOverview!.ownerLabelOf(
+                                s.id,
+                              ) ??
+                              ngL.ng_no_project,
+                        ).entries) ...[
                           _projectHeader(c, g.key, g.value.length),
                           if (!(_foldedProjects.contains(g.key) &&
                               widget.model.query.isEmpty))

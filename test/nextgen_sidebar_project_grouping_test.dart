@@ -577,7 +577,9 @@ void main() {
         },
       );
 
-      await _chooseOrganise(tester, 'Group by project');
+      // Default probe already hit the unsupported projects.tree, so the
+      // sidebar falls back without needing to choose the option.
+      await _settle(tester);
 
       // Falls back cleanly to standard flat list and hides the unsupported option.
       expect(h.model.projectsGroupingSupported, isFalse);
