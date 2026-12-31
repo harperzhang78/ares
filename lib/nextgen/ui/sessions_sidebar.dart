@@ -86,6 +86,7 @@ class NgSessionsModel extends ChangeNotifier {
     _bindSearchAccess();
     _loadExcludedSources();
     _loadFoldedProjects();
+    _loadProjectOrder();
     sessionSourceFilterChanges.addListener(_onSourceFilterChanged);
     _listen();
     _applyProjectGroupingDefault();
@@ -127,6 +128,57 @@ class NgSessionsModel extends ChangeNotifier {
     } catch (_) {
       _foldedProjects = {};
     }
+  }
+
+  /// User-chosen project order (project ids), persisted per connection +
+  /// profile. Projects not listed (new ones) sort after, in server order.
+  List<String> _projectOrder = [];
+
+  String get _projectOrderKey =>
+      '${NextGenPreferences.sidebarProjectOrderKeyPrefix}$_sourceScopeKey';
+
+  void _loadProjectOrder() {
+    try {
+      _projectOrder = [...?_scope.prefs.getStringList(_projectOrderKey)];
+    } catch (_) {
+      _projectOrder = [];
+    }
+  }
+
+  /// Moves [draggedId] before or after [targetId] and remembers the order.
+  void moveProject(String draggedId, String targetId, {required bool after}) {
+    if (draggedId.isEmpty || targetId.isEmpty || draggedId == targetId) return;
+    final order = [..._projectOrder];
+    order.remove(draggedId);
+    // If target was not persisted yet, anchor it by appending first so the
+    // relative order is still honoured.
+    if (!order.contains(targetId)) order.add(targetId);
+    final targetIndex = order.indexOf(targetId);
+    order.insert(after ? targetIndex + 1 : targetIndex, draggedId);
+    _projectOrder = order;
+    notifyListeners();
+    unawaited(
+      _scope.prefs
+          .setStringList(_projectOrderKey, order)
+          .catchError((Object _) => false),
+    );
+  }
+
+  /// Groups sorted by the remembered order; unlisted groups keep their
+  /// original (server) relative order at the end.
+  List<MapEntry<String, List<Session>>> orderedProjectGroups(
+    List<MapEntry<String, List<Session>>> groups,
+  ) {
+    final rank = <String, int>{
+      for (var i = 0; i < _projectOrder.length; i++) _projectOrder[i]: i,
+    };
+    final indexed = [for (var i = 0; i < groups.length; i++) (i, groups[i])];
+    indexed.sort((a, b) {
+      final ra = rank[a.$2.key] ?? _projectOrder.length + a.$1;
+      final rb = rank[b.$2.key] ?? _projectOrder.length + b.$1;
+      return ra.compareTo(rb);
+    });
+    return [for (final e in indexed) e.$2];
   }
 
   bool isProjectFolded(String projectId) => _foldedProjects.contains(projectId);
@@ -183,6 +235,7 @@ class NgSessionsModel extends ChangeNotifier {
       if (prefsChanged || nextSourceScope != _loadedSourceScopeKey) {
         _loadExcludedSources();
         _loadFoldedProjects();
+        _loadProjectOrder();
       }
       notifyListeners();
       return;
@@ -193,6 +246,7 @@ class NgSessionsModel extends ChangeNotifier {
     _bindSearchAccess();
     _loadExcludedSources();
     _loadFoldedProjects();
+    _loadProjectOrder();
     _seen = null;
     _unreadWriteGenerations.clear();
     _unreadWrites.clear();
@@ -1521,12 +1575,16 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
                         ]
                       else if (widget.model.group == SessionGroup.project &&
                           widget.model.projectsOverview != null)
-                        for (final g in labelledGroups(
-                          rest,
-                          (s) =>
-                              widget.model.projectsOverview!.ownerIdOf(s.id) ??
-                              ProjectsTreeOverview.noProjectId,
-                        ).entries) ...[
+                        for (final g in widget.model.orderedProjectGroups(
+                          labelledGroups(
+                            rest,
+                            (s) =>
+                                widget.model.projectsOverview!.ownerIdOf(
+                                  s.id,
+                                ) ??
+                                ProjectsTreeOverview.noProjectId,
+                          ).entries.toList(),
+                        )) ...[
                           _projectHeader(
                             c,
                             g.key,
@@ -2388,32 +2446,67 @@ class NgSessionsSidebarState extends State<NgSessionsSidebar> {
     return context.sharedL10n.input_needed;
   }
 
+  final Map<String, GlobalKey> _projectHeaderKeys = {};
+
   /// Foldable header for one project group: chevron + label + chat count.
   /// Tapping folds/unfolds the group's chats (search forces expansion).
   /// Fold state lives in the model, persisted by project id.
   Widget _projectHeader(NgColors c, String projectId, String label, int count) {
     final folded = widget.model.isProjectFolded(projectId);
+    final headerKey = _projectHeaderKeys.putIfAbsent(projectId, GlobalKey.new);
+    final row = Row(
+      children: [
+        Icon(
+          folded ? Icons.chevron_right : Icons.keyboard_arrow_down,
+          size: 16,
+          color: c.text3,
+        ),
+        const SizedBox(width: 4),
+        Expanded(
+          child: Text(
+            label.toUpperCase(),
+            style: NgType.eyebrow.copyWith(color: c.text3),
+          ),
+        ),
+        Text('$count', style: NgType.eyebrow.copyWith(color: c.text3)),
+        const SizedBox(width: 4),
+        Icon(Icons.drag_indicator, size: 16, color: c.text3),
+      ],
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
-      child: InkWell(
-        key: ValueKey('ng-sidebar-project-$projectId'),
-        onTap: () => widget.model.toggleProjectFold(projectId),
-        child: Row(
-          children: [
-            Icon(
-              folded ? Icons.chevron_right : Icons.keyboard_arrow_down,
-              size: 16,
-              color: c.text3,
-            ),
-            const SizedBox(width: 4),
-            Expanded(
-              child: Text(
-                label.toUpperCase(),
-                style: NgType.eyebrow.copyWith(color: c.text3),
+      child: DragTarget<String>(
+        onWillAcceptWithDetails: (_) => true,
+        onAcceptWithDetails: (details) {
+          // Insert before/after based on drop position vs header centre.
+          final box =
+              headerKey.currentContext?.findRenderObject() as RenderBox?;
+          final after =
+              box != null &&
+              details.offset.dy >
+                  box.globalToLocal(details.offset).dy + box.size.height / 2;
+          widget.model.moveProject(details.data, projectId, after: after);
+        },
+        builder: (context, candidate, rejected) => LongPressDraggable<String>(
+          data: projectId,
+          feedback: Material(
+            color: c.sidebar,
+            elevation: 4,
+            borderRadius: BorderRadius.circular(8),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: DefaultTextStyle(
+                style: NgType.eyebrow.copyWith(color: c.text),
+                child: Text(label.toUpperCase()),
               ),
             ),
-            Text('$count', style: NgType.eyebrow.copyWith(color: c.text3)),
-          ],
+          ),
+          childWhenDragging: Opacity(opacity: 0.4, child: row),
+          child: InkWell(
+            key: headerKey,
+            onTap: () => widget.model.toggleProjectFold(projectId),
+            child: row,
+          ),
         ),
       ),
     );

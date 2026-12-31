@@ -129,6 +129,7 @@ class ConfigBackupService {
     LocalChatPinStore.keyPrefix,
     NextGenPreferences.sidebarCollapsedAgentsKeyPrefix,
     NextGenPreferences.sidebarFoldedProjectsKeyPrefix,
+    NextGenPreferences.sidebarProjectOrderKeyPrefix,
     NextGenPreferences.sidebarGroupsCollapsedKeyPrefix,
   ];
 

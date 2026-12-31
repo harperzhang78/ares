@@ -399,7 +399,7 @@ void main() {
     expect(find.text('Design tokens'), findsOneWidget);
     expect(find.text('API schema'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('ng-sidebar-project-p-fe')));
+    await tester.tap(find.text('FRONTEND'));
     await tester.pump();
     expect(find.text('Design tokens'), findsNothing);
     expect(find.text('Button audit'), findsNothing);
@@ -407,7 +407,7 @@ void main() {
     expect(find.text('FRONTEND'), findsOneWidget);
     expect(find.text('BACKEND'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('ng-sidebar-project-p-fe')));
+    await tester.tap(find.text('FRONTEND'));
     await tester.pump();
     expect(find.text('Design tokens'), findsOneWidget);
     expect(find.text('Button audit'), findsOneWidget);
@@ -445,7 +445,7 @@ void main() {
       },
     );
     await _settle(tester);
-    await tester.tap(find.byKey(const ValueKey('ng-sidebar-project-p-fe')));
+    await tester.tap(find.text('FRONTEND'));
     await _settle(tester);
     expect(find.text('Design tokens'), findsNothing);
     expect(h.model.isProjectFolded('p-fe'), isTrue);
@@ -455,6 +455,61 @@ void main() {
       ..sessions = rows;
     expect(restored.isProjectFolded('p-fe'), isTrue);
     expect(restored.isProjectFolded('p-be'), isFalse);
+    restored.dispose();
+
+    await h.dispose(tester);
+  });
+
+  testWidgets('projects can be reordered and the order is remembered', (
+    tester,
+  ) async {
+    final rows = [
+      _row('s1', 'Design tokens', ago: 120, active: true),
+      _row('s2', 'API schema', ago: 180),
+      _row('s3', 'Button audit', ago: 240),
+    ];
+    final h = await _pumpSidebar(
+      tester,
+      rows: rows,
+      onCall: (method, _) {
+        if (method == 'projects.tree') {
+          return Future.value(<String, dynamic>{
+            'projects': [
+              {
+                'id': 'p-fe',
+                'label': 'Frontend',
+                'sessionIds': ['s1', 's3'],
+              },
+              {
+                'id': 'p-be',
+                'label': 'Backend',
+                'sessionIds': ['s2'],
+              },
+            ],
+            'scoped_session_ids': ['s1', 's2', 's3'],
+          });
+        }
+        return Future.value(const <String, dynamic>{});
+      },
+    );
+    await _settle(tester);
+    double y(String text) => tester.getTopLeft(find.text(text)).dy;
+    expect(y('FRONTEND'), lessThan(y('BACKEND')));
+
+    // Drag Backend above Frontend via the model (same path the drop uses).
+    h.model.moveProject('p-be', 'p-fe', after: false);
+    await _settle(tester);
+    expect(y('BACKEND'), lessThan(y('FRONTEND')));
+    expect(y('FRONTEND'), lessThan(y('Design tokens')));
+
+    // Cold start: a brand-new model over the same prefs keeps the order.
+    final restored = NgSessionsModel(h.scope(const SizedBox()))
+      ..sessions = rows;
+    final ordered = restored.orderedProjectGroups([
+      MapEntry('p-fe', [rows[0]]),
+      MapEntry('p-be', [rows[1]]),
+    ]);
+    expect([for (final e in ordered) e.key], ['p-be', 'p-fe']);
     restored.dispose();
 
     await h.dispose(tester);
